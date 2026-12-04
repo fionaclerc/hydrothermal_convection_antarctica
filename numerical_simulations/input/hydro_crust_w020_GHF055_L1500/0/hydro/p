@@ -1,0 +1,71 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  5                                     |
+|   \\  /    A nd           | Web:      www.OpenFOAM.org                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      p;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [1 -1 -2 0 0 0 0];
+
+internalField   uniform 10e5; //300e5 Pa = 300 bar
+
+boundaryField
+{
+    left
+    {
+        type            noFlux;
+
+    }
+    right
+    {
+	type noFlux;
+    }
+    top
+    {
+      type    codedFixedValue;
+      value   uniform 873.15; //placeholder
+      name    gaussShapeT;
+      code    #{
+                  const scalar t = this->db().time().timeOutputValue();
+                  const double year = 365*24*3600;
+                  const double tau = 3.456e12;// to be consistent with time step
+                  const double t0 = 1440000000000;
+                  scalarField x(this->patch().Cf().component(0));
+                  double wGauss=2000;
+                  double Lx=40000;
+                  double x0=Lx/3;
+                  double H = 1.e3;// so you average to 1000
+                  double dhdx = 0.0;
+                  double slope = 2*H/x0;
+                  scalarField right_ice = (-x*slope +slope*x0)+H/2;
+                 
+                  double ar = 1.e5/(900*9.8);
+                  double Tmin=8986600;
+                  double Tmax=100e5;
+                  double rhog = 8820;
+                  double pi = 3.14159;
+                  double tgl = 0;
+                  scalarField T(Tmin + tgl*rhog*(H + dhdx * x));
+                  operator==(T);
+              #};
+
+    }
+    bottom
+    {
+        type            noFlux;
+    }
+    frontAndBack
+    {
+        type            empty;
+    }
+}
+

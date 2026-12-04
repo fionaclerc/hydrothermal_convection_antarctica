@@ -1,0 +1,117 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  5                                     |
+|   \\  /    A nd           | Web:      www.OpenFOAM.org                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+
+application HydrothermalwCrustClayFoamV2B;
+startFrom latestTime;
+startTime 0;
+stopAt endTime;
+endTime 8E15;
+deltaT 23040000000000;
+writeControl timeStep;
+writeInterval 1000000000;
+purgeWrite 0;
+writeFormat ascii;
+writePrecision 6;
+writeCompression off;
+timeFormat general;
+timePrecision 14;
+runTimeModifiable true;
+
+adjustTimeStep  yes;
+maxCo           0.25;
+maxDeltaT       23040000000000;
+
+libs
+(
+    "libHydrothermalBoundaryConditions.so"
+    "libHydroThermoPhysicalModels.so"
+);
+
+functions
+{
+    reduceDeltaT
+    {
+        libs            ("libutilityFunctionObjects.so");
+        type            coded;
+        name            reduceDeltaT;
+        region          hydro;
+        enabled         true;
+        codeData
+        #{
+            scalar nextOutput_ = -1;
+        #};
+        codeExecute
+        #{
+            Time& runTime = const_cast<Time&>(mesh().time());
+            //const scalar switchTime1    = 7372800000000000; // = t_glaciation
+            const scalar switchTime1    = 7387000000000000; // a little after t_glaciation
+            const scalar nPre           = 10;
+            const scalar preInterval    = switchTime1/nPre;  // 7.3728e14
+            const scalar denseInterval  = 2e11;
+            const scalar denseDuration  = 5e13;
+            const scalar sparseInterval = 5e12;
+            const scalar baseMaxDeltaT  = 23040000000000;
+            const scalar endT = runTime.endTime().value();
+            const scalar tol  = 1e-3*denseInterval;
+            const scalar t    = runTime.value();
+            const scalar denseEnd = switchTime1 + denseDuration;
+
+            if (nextOutput_ > 0 && mag(t - nextOutput_) < tol)
+            {
+                Info<< "outputSchedule: writing at t = " << t << endl;
+                runTime.writeNow();
+            }
+
+            scalar target;
+            if (t < switchTime1 - tol)
+            {
+                target = min
+                (
+                    (std::floor((t + tol)/preInterval) + 1)*preInterval,
+                    switchTime1
+                );
+            }
+            else if (t < denseEnd - tol)
+            {
+                target = switchTime1
+                  + (std::floor((t - switchTime1 + tol)/denseInterval) + 1)
+                   *denseInterval;
+            }
+            else
+            {
+                target = denseEnd
+                  + (std::floor((t - denseEnd + tol)/sparseInterval) + 1)
+                   *sparseInterval;
+            }
+            target = min(target, endT);
+            nextOutput_ = target;
+
+            const scalar remaining = target - t;
+            scalar maxDT = baseMaxDeltaT;
+            if (remaining > tol)
+            {
+                maxDT = remaining
+                       /std::ceil(remaining/baseMaxDeltaT - 1e-9);
+            }
+            const_cast<dictionary&>(runTime.controlDict())
+                .set("maxDeltaT", maxDT);
+
+            Info<< "deltaT = " << runTime.deltaTValue()
+                << "  maxDeltaT = " << maxDT
+                << "  next output = " << target << endl;
+        #};
+    }
+}
+

@@ -1,0 +1,29 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  7
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      transportProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+rhogeta         rhogeta [0 -1 -1 0 0 0 0] 1.;// units 1/s ?
+b_sed           b_sed [-1 2 2 0 0 0 0] 1.e-4;
+pmin           pmin [-1 2 2 0 0 0 0] 0.0;
+dTdz           dTdz [0 -1 0 1 0 0 0] 0.018750;
+y0             y0 [0 1 0 0 0 0 0] 0.0;
+nk             nk [0 0 0 0 0 0 0] 3.0;
+por_min        por_min [0 0 0 0 0 0 0] 0.001;
+t_glaciation   t_glaciation [0 0 1  0 0 0 0] 7372800000000000;//1843200000000000; //115200000000000;//1440000000000; //21600000000000; // 172800000000000;// 345600000000000;// 10 timesteps
+porosity1      porosity1 [0 0 0  0 0 0 0] 0.2;
+clay_fraction  clay_fraction [0 0 0  0 0 0 0] 0.2;
+z_i            z_i [0 1 0 0 0 0 0] 593.6211;
+// ************************************************************************* //

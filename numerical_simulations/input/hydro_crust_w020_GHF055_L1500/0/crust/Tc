@@ -1,0 +1,105 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  5                                     |
+|   \\  /    A nd           | Web:      www.OpenFOAM.org                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      Tc;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 0 0 1 0 0 0];
+internalField #codeStream
+{
+    codeInclude
+    #{
+        #include "fvCFD.H"
+    #};
+
+    codeOptions
+    #{
+        -I$(LIB_SRC)/finiteVolume/lnInclude \
+        -I$(LIB_SRC)/meshTools/lnInclude
+    #};
+
+    codeLibs
+    #{
+        -lmeshTools \
+        -lfiniteVolume
+    #};
+    code
+    #{
+        const IOdictionary& d = static_cast<const IOdictionary&>(dict);
+        const fvMesh& mesh = refCast<const fvMesh>(d.db());
+        scalarField T(mesh.nCells(), 0.0);
+
+        // Steady-state conduction + exponential radiogenic heating.
+        // Matches T_SS_exp_y0_T0.m (thermal_convection_WAIS) and the
+        // heat source coded in constant/crust/fvOptions.
+        const scalar krc   = 2.5;      // W/m/K
+        const scalar rhoc  = 2700.0;   // kg/m3
+        const scalar cpc   = 1000.0;   // J/kg/K
+        const scalar kappa = krc/(rhoc*cpc);
+
+        const scalar dTdz  = 0.01875;   // basal gradient [K/m] == GHF/krc
+        const scalar H0    = 1.e-6;    // surface radiogenic heat production [W/m3]
+        const scalar H0p   = H0/(rhoc*cpc);
+        const scalar hr    = 8.e3;     // heat-production decay length [m]
+        const scalar T0    = 273.15;   // surface temperature [K]
+
+        const scalar y0    = -1.5e3;   // top of crust (OpenFOAM y)
+        const scalar ymin  = -40.5e3;  // base of crust domain
+
+        const scalar qGHF = krc*dTdz;
+        const scalar B = qGHF/krc + H0p*hr*Foam::exp((ymin - y0)/hr)/kappa;
+        const scalar A = B - H0p*hr/kappa;
+
+        forAll(T, i)
+        {
+            const scalar y = mesh.C()[i].y();
+            T[i] = H0p*hr*hr/kappa*(Foam::exp((y - y0)/hr) - 1.0)
+                 - B*(y - y0)
+                 - A*y0
+                 + T0;
+        }
+        os << "nonuniform " << T;
+    #};
+};
+boundaryField
+{
+    left
+    {
+        type zeroGradient;
+    }
+    right
+    {
+        type            zeroGradient;
+    }
+
+    top
+    {
+        type            fixedGradient;
+        gradient        uniform 0.0;
+    }
+
+
+    bottom
+    {
+        type            fixedGradient;
+        gradient        uniform 0.01875;
+    }
+
+
+    frontAndBack
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //
