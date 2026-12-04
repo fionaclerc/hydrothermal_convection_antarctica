@@ -2,3 +2,5 @@ The analytical_scaling directory reproduces the calculation of Rayleigh numbers.
 - get_Ra.ipynb plots the density profile of water and calculates Ra.
 
 The numerical_simulations directory reproduces the experiment presented in the main text (near-critical Ra).
+- Numerical simulations are built on top of: HydrothermalFoam V1, Guo et al. (2020)
+- Modified in this work to include underlying solid crustal layer and custom permeability structure.
